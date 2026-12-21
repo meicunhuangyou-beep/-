@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>明治村ナビ</title>
+<meta name="claude:search" content="博物館明治村(愛知県犬山市)の建物ごとに、現在地からの距離と方角を表示するスマホ向けナビ。1丁目から5丁目の建物を番地順や近い順で一覧でき、建物の座標は自分で登録して使う。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#f2f4f5;--fg:#18202b;--mute:#5d6877;--line:#d5dae0;--ink:#1b2a49;--ink-fg:#f2f4f5;--acc:#9c3d2e;--ok:#3f6b4a;--chip:#e4e8ec;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+font-family:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12161d;--fg:#e6e9ee;--mute:#9aa5b4;--line:#2a323d;--ink:#0c1018;--ink-fg:#e6e9ee;--acc:#e08c78;--ok:#7fb48a;--chip:#222a35}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12161d;--fg:#e6e9ee;--mute:#9aa5b4;--line:#2a323d;--ink:#0c1018;--ink-fg:#e6e9ee;--acc:#e08c78;--ok:#7fb48a;--chip:#222a35}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-size:16px;line-height:1.6}
+header{background:var(--ink);color:var(--ink-fg);padding:16px 16px 14px}
+h1{margin:0;font:800 26px/1.2 "Shippori Mincho","Yu Mincho",serif;letter-spacing:.06em}
+.sub{margin:2px 0 12px;font-size:13px;opacity:.75}
+#gps{display:flex;gap:10px;align-items:center}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.primary{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:9px 14px;font-weight:700;white-space:nowrap}
+#status{font-size:13px;line-height:1.4;opacity:.9}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 12px}
+.bar input[type=search]{width:100%;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+.chips{display:flex;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:none;border:0;background:var(--chip);color:var(--fg);border-radius:999px;padding:5px 13px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--ink-fg)}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding:8px 16px 0}
+h2{margin:18px 16px 4px;font:700 15px "Shippori Mincho",serif;color:var(--acc)}
+ul{list-style:none;margin:0;padding:0}
+.row{border-bottom:1px solid var(--line)}
+.head{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:inherit;text-align:left;padding:12px 16px}
+.no{flex:none;min-width:38px;text-align:center;border:2px solid var(--ink);color:var(--ink);border-radius:3px;font:700 15px/1.3 "Shippori Mincho",serif;padding:1px 4px;background:var(--bg)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .no{border-color:var(--ink-fg);color:var(--ink-fg)}}
+.nm{flex:1;font-weight:500;line-height:1.35}
+.d{flex:none;text-align:right;font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute);min-width:92px;display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.d.on{color:var(--fg);font-weight:700}
+.d svg{width:20px;height:20px;transition:transform .3s}
+.body{display:none;padding:0 16px 16px 66px}
+.row.open .body{display:block}
+.body label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.inl{display:flex;gap:8px}
+.inl input{flex:1;min-width:0;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+.btn{background:var(--chip);color:var(--fg);border:0;border-radius:6px;padding:8px 12px}
+.links{margin-top:8px;display:flex;gap:14px;font-size:14px}
+.links a{color:var(--acc)}
+.msg{font-size:13px;margin-top:6px;color:var(--mute)}
+details{margin:24px 16px 32px;border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+summary{font-weight:700;cursor:pointer}
+textarea{width:100%;min-height:120px;margin-top:8px;font:14px/1.5 ui-monospace,Menlo,monospace;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+.hint{font-size:13px;color:var(--mute);margin:8px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>明治村ナビ</h1>
+  <p class="sub">建物までの距離と方角</p>
+  <div id="gps"><button class="primary" id="gpsBtn">現在地を取得</button><span id="status" role="status">位置情報はまだ使っていません。</span></div>
+</header>
+<div class="bar">
+  <input type="search" id="q" placeholder="建物名・番地で探す" aria-label="建物を探す">
+  <div class="chips" id="chips"></div>
+</div>
+<div class="meta"><span id="count"></span><button class="chip" id="sortBtn" aria-pressed="false">近い順</button></div>
+<main id="list"></main>
+<details>
+  <summary>座標をまとめて登録する</summary>
+  <p class="hint">Googleマップで建物を長押し→表示された座標(例 35.3417, 136.9892)をタップしてコピー。1行に「番地または建物名, 緯度, 経度」の形で貼り付けます。</p>
+  <textarea id="bulk" placeholder="6, 35.34xxx, 136.98xxx&#10;帝国ホテル中央玄関, 35.34xxx, 136.99xxx" aria-label="座標の一括入力"></textarea>
+  <div class="inl" style="margin-top:8px"><button class="btn" id="bulkBtn">取り込む</button><button class="btn" id="expBtn">登録済みを書き出す</button></div>
+  <p class="msg" id="bulkMsg"></p>
+</details>
+<script>
+const RAW=`1|1|第八高等学校正門|35.34058494110156|136.98867565123723
+1|2|大井牛肉店|35.3400984|136.9885837
+1|3|三重県尋常師範学校・蔵持小学校|35.3400626|136.9880416
+1|4|近衛局本部付属舎|35.3399020|136.9881673
+1|5|赤坂離宮正面哨舎|35.3397642|136.9883246
+1|6|聖ヨハネ教会堂|35.3391466|136.9891695
+1|7|学習院長官舎|35.3399543|136.9896999
+1|8|西郷従道邸|35.3400062|136.9902571
+1|9|森鴎外・夏目漱石住宅|35.3403661|136.9904784
+1|10|東京盲学校車寄|35.3393854|136.9910225
+1|11|二重橋飾電燈|35.3406238|136.9894508
+1|12|鉄道局新橋工場|35.3404840|136.9893944
+1|13|三重県庁舎|35.3408286|136.9892784
+2|14|千早赤坂小学校講堂|35.34150574777694|136.9898605425856
+2|15|第四高等学校物理化学教室|35.341516014186574|136.9891081595018
+2|16|東山梨郡役所|35.34161939371601|136.98868302938135
+2|17|清水医院|35.3417391825273|136.98896332020942
+2|18|東松家住宅|35.34162539130471|136.98981010871586
+2|19|京都中井酒造|35.34161186847195|136.9899379155834
+2|20|安田銀行会津支店|35.34158616034535|136.9901303640706
+2|21|札幌電話交換局|35.34155694750743|136.9903490887288
+2|23|京都七条巡査派出所|35.341704283774064|136.99071743573793
+3|24|京都市電|35.34070997430076|136.99315917925423
+3|25|北里研究所本館|35.34148368031449|136.9915823644186
+3|26|幸田露伴住宅「蝸牛庵」|35.34095567604858|136.99296423006788
+3|27|西園寺公望別邸「坐漁荘」|35.34108572357202|136.99335219188035
+3|28|茶室「亦楽庵」|35.34124739608487|136.99331900125097
+3|29|品川燈台|35.341657112763436|136.99414042418127
+3|30|菅島灯台付属官舎|35.34173369397736|136.99383317367094
+3|31|長崎居留地二十五番館|35.34182172542083|136.99254189645606
+3|32|神戸山手西洋人住居|35.342131353140694|136.99285076305165
+3|33|宗教大学車寄|35.34238739561852|136.9928716257315
+3|68|芝川又右衛門邸|35.34137626624196|136.99222394307708
+4|34|第四高等学校武術道場「無声堂」|35.34286875797064|136.9906181634075
+4|35|日本赤十字社中央病院病棟|35.343111973753174|136.9908914829621
+4|36|歩兵第六聯隊兵舎|35.343386716626846|136.99085559251552
+4|37|名古屋衛戍病院|35.343461032161656|136.99128903867782
+4|38|シアトル日系福音教会|35.343267361232726|136.9919985652013
+4|39|ブラジル移民住宅|35.34363380706311|136.99144108318413
+4|40|ハワイ移民集会所|35.34387903480719|136.99145474846466
+4|41|六郷川鉄橋|35.34403031129831|136.99115216009142
+4|42|尾西鉄道 蒸気機関車1号|35.34382745679837|136.99131907693678
+4|43|蒸気機関車12号・9号三等客車|35.343864147586004|136.9896756017528
+4|44|鉄道寮新橋工場(機械館)|35.34372612554588|136.99051579136705
+4|45|工部省品川硝子製作所|35.34430444016771|136.9902598444365
+4|46|宇治山田郵便局舎|35.34437062267583|136.99061188435218
+4|47|本郷喜之床|35.34484519803906|136.98970434196704
+4|48|小泉八雲避暑の家|35.34491141383344|136.989658120862
+4|49|呉服座|35.34505635783623|136.98962056993767
+4|50|半田東湯|35.34519884292816|136.98960617352006
+5|51|聖ザビエル天主堂|35.34546706665491|136.98988131942303
+5|52|金沢監獄正門|35.3459334083282|136.98936503599919
+5|53|小那沙美島燈台|35.34609057930346|136.98953334836222
+5|54|天童眼鏡橋|35.346134132652125|136.989367357549
+5|55|隅田川新大橋|35.346582920144|136.98989434937053
+5|56|大明寺聖パウロ教会堂|35.346270784220636|136.99094888363723
+5|57|川崎銀行本店|35.346585841765474|136.99045041097503
+5|58|皇居正門石橋旧飾電燈|35.34684056052148|136.99018745453978
+5|59|内閣文庫|35.347022733575116|136.98998855280604
+5|60|東京駅警備巡査派出所|35.34627615383533|136.98905421711476
+5|61|前橋監獄雑居房|35.346173327216555|136.98902739502591
+5|62|金沢監獄 中央看守所・監房|35.34652079672192|136.98901061081256
+5|63|宮津裁判所法廷|35.34667066036106|136.98862303162923
+5|64|菊の世酒蔵|35.34558015909617|136.98904952018594
+5|65|高田小熊写真館|35.346452077289314|136.98825466207825
+5|66|名鉄岩倉変電所|35.347095605175696|136.98920663092443
+5|67|帝国ホテル中央玄関|35.347125040269226|136.98881643637333`;
+const DEF={};
+const B=RAW.split("\n").map(l=>{const[c,n,name,la,ln]=l.split("|");const id=c+"-"+n;DEF[id]=[+la,+ln];return{id,c:+c,n:+n,name}});
+const KEY="meijimura-coords-v2";
+let coords={...DEF},ov={},pos=null,chome=0,sorted=false,watchId=null,openId=null;
+try{ov=JSON.parse(localStorage.getItem(KEY)||"{}")||{};Object.assign(coords,ov)}catch(e){ov={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ov))}catch(e){}};
+const $=s=>document.querySelector(s);
+const norm=s=>s.replace(/從/g,"従").replace(/鴎/g,"鷗").replace(/[\s　]/g,"");
+const parseLL=s=>{const m=String(s).match(/(-?\d{2,3}(?:\.\d+)?)\s*[,、，\s]\s*(-?\d{2,3}(?:\.\d+)?)\s*$/);if(!m)return null;const a=+m[1],b=+m[2];return(a>34&&a<37&&b>136&&b<138)?[a,b]:null};
+const R=6371000,rad=x=>x*Math.PI/180;
+function calc(p,t){const f1=rad(p[0]),f2=rad(t[0]),dl=rad(t[1]-p[1]);
+ const a=Math.sin((f2-f1)/2)**2+Math.cos(f1)*Math.cos(f2)*Math.sin(dl/2)**2;
+ const dist=2*R*Math.asin(Math.sqrt(a));
+ const y=Math.sin(dl)*Math.cos(f2),x=Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dl);
+ return{dist,brg:(Math.atan2(y,x)*180/Math.PI+360)%360}}
+const DIR=["北","北東","東","南東","南","南西","西","北西"];
+const fmt=m=>m<100?Math.round(m)+" m":m<1000?Math.round(m/10)*10+" m":(m/1000).toFixed(2)+" km";
+const ARROW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L19 21 L12 17 L5 21 Z" fill="currentColor"/></svg>';
+function distHTML(b){const t=coords[b.id];if(!t)return"座標なし";if(!pos)return"現在地待ち";
+ const r=calc(pos,t);return ARROW+"<span>"+fmt(r.dist)+" "+DIR[Math.round(r.brg/45)%8]+"</span>"}
+function rowHTML(b){const t=coords[b.id];
+ return `<li class="row${openId===b.id?" open":""}" data-id="${b.id}"><button class="head" aria-expanded="${openId===b.id}"><span class="no">${b.n}</span><span class="nm">${b.name}</span><span class="d${t&&pos?" on":""}" data-d="${b.id}">${distHTML(b)}</span></button>
+ <div class="body"><label>${b.c}丁目${b.n}番地の座標(緯度, 経度)</label><div class="inl"><input inputmode="text" value="${t?t[0]+", "+t[1]:""}" placeholder="35.3417, 136.9892" aria-label="座標"><button class="btn" data-act="save">登録</button></div>
+ <div class="links">${t?`<a href="https://www.google.com/maps/search/?api=1&query=${t[0]},${t[1]}" target="_blank" rel="noopener">Googleマップで見る</a><a href="#" data-act="del">${DEF[b.id]?"初期値に戻す":"登録を消す"}</a>`:""}</div><div class="msg"></div></div></li>`}
+function render(){
+ const q=norm($("#q").value);
+ let a=B.filter(b=>(!chome||b.c===chome)&&(!q||norm(b.name).includes(q)||String(b.n)===q));
+ if(sorted&&pos){a=a.slice().sort((x,y)=>{const dx=coords[x.id]?calc(pos,coords[x.id]).dist:1e9,dy=coords[y.id]?calc(pos,coords[y.id]).dist:1e9;return dx-dy});
+  $("#list").innerHTML="<ul>"+a.map(rowHTML).join("")+"</ul>"}
+ else{let h="";[1,2,3,4,5].forEach(c=>{const g=a.filter(b=>b.c===c);if(g.length)h+=`<h2>${c}丁目</h2><ul>${g.map(rowHTML).join("")}</ul>`});
+  $("#list").innerHTML=h||'<p class="hint" style="margin:16px">該当する建物がありません。</p>'}
+ $("#count").textContent="座標登録 "+Object.keys(coords).length+" / "+B.length+" 棟";
+}
+function updDist(){document.querySelectorAll("[data-d]").forEach(el=>{const b=B.find(x=>x.id===el.dataset.d);el.innerHTML=distHTML(b);el.classList.toggle("on",!!(coords[b.id]&&pos));
+ if(coords[b.id]&&pos){el.querySelector("svg").style.transform="rotate("+calc(pos,coords[b.id]).brg+"deg)"}})}
+$("#chips").innerHTML=["すべて",1,2,3,4,5].map((c,i)=>`<button class="chip" data-c="${i}" aria-pressed="${i===0}">${i?c+"丁目":c}</button>`).join("");
+$("#chips").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;chome=+b.dataset.c;document.querySelectorAll("#chips .chip").forEach(x=>x.setAttribute("aria-pressed",x===b));render();updDist()};
+$("#q").oninput=()=>{render();updDist()};
+$("#sortBtn").onclick=()=>{if(!pos){$("#status").textContent="近い順にするには、先に現在地を取得してください。";return}
+ sorted=!sorted;$("#sortBtn").setAttribute("aria-pressed",sorted);render();updDist()};
+$("#list").onclick=e=>{
+ const row=e.target.closest(".row");if(!row)return;const id=row.dataset.id;
+ const act=e.target.closest("[data-act]");
+ if(act&&act.dataset.act==="save"){const v=row.querySelector("input").value,ll=parseLL(v),m=row.querySelector(".msg");
+  if(!ll){m.textContent="「緯度, 経度」の形で入力してください。明治村周辺(北緯35度台・東経136度台)の値のみ登録できます。";return}
+  coords[id]=ll;ov[id]=ll;save();render();updDist();return}
+ if(act&&act.dataset.act==="del"){e.preventDefault();delete ov[id];if(DEF[id])coords[id]=DEF[id];else delete coords[id];save();render();updDist();return}
+ if(e.target.closest(".body"))return;
+ if(e.target.closest(".head")){openId=openId===id?null:id;document.querySelectorAll(".row").forEach(r=>{const o=r.dataset.id===openId;r.classList.toggle("open",o);r.querySelector(".head").setAttribute("aria-expanded",o)})}};
+$("#gpsBtn").onclick=()=>{
+ if(!("geolocation" in navigator)){$("#status").textContent="この端末では位置情報が使えません。";return}
+ if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;pos=null;$("#gpsBtn").textContent="現在地を取得";$("#status").textContent="現在地の取得を止めました。";updDist();return}
+ $("#status").textContent="現在地を探しています…";
+ watchId=navigator.geolocation.watchPosition(p=>{const first=!pos;pos=[p.coords.latitude,p.coords.longitude];
+  $("#gpsBtn").textContent="取得を止める";$("#status").textContent="現在地を取得中(誤差 約"+Math.round(p.coords.accuracy)+" m)";updDist()},
+  err=>{watchId=null;$("#gpsBtn").textContent="現在地を取得";
+   $("#status").textContent=err.code===1?"位置情報が許可されていません。許可しても動かない場合は、このページの表示環境が位置情報を禁止しています。Safariで単体のページとして開いてください。":"現在地を取得できませんでした。電波の良い場所でもう一度試してください。"},
+  {enableHighAccuracy:true,maximumAge:3000,timeout:20000})};
+$("#bulkBtn").onclick=()=>{let ok=0;const bad=[];
+ $("#bulk").value.split("\n").map(s=>s.trim()).filter(Boolean).forEach(line=>{
+  const m=line.match(/(-?\d{2,3}\.\d+)\s*[,、，\s]\s*(-?\d{2,3}\.\d+)\s*$/);const ll=m&&parseLL(m[0]);
+  if(!ll){bad.push(line);return}
+  const key=norm(line.slice(0,m.index).replace(/[,、，\t\s]+$/,""));
+  const b=/^\d+$/.test(key)?B.find(x=>x.n===+key):B.find(x=>norm(x.name).includes(key)&&key);
+  if(!b){bad.push(line);return}coords[b.id]=ll;ov[b.id]=ll;ok++});
+ save();render();updDist();
+ $("#bulkMsg").textContent=ok+" 件を登録しました。"+(bad.length?" 読み取れなかった行: "+bad.join(" / "):"")};
+$("#expBtn").onclick=()=>{$("#bulk").value=B.filter(b=>coords[b.id]).map(b=>b.name+", "+coords[b.id][0]+", "+coords[b.id][1]).join("\n");$("#bulkMsg").textContent="上の欄に書き出しました。長押しでコピーできます。"};
+render();
+</script>
+</body>
+</html>

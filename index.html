@@ -9,6 +9,7 @@
 :root{--bg:#f2f4f5;--fg:#18202b;--mute:#5d6877;--line:#d5dae0;--ink:#1b2a49;--ink-fg:#f2f4f5;--acc:#9c3d2e;--me:#1f6feb;--chip:#e4e8ec;font-family:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12161d;--fg:#e6e9ee;--mute:#9aa5b4;--line:#2a323d;--ink:#0c1018;--ink-fg:#e6e9ee;--acc:#e08c78;--chip:#222a35}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--fg);-webkit-user-select:none;user-select:none}
 #app{height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--ink)}
 header{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;color:var(--ink-fg)}

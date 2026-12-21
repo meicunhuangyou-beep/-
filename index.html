@@ -151,7 +151,7 @@ const B=[],DEF={};
 RAW.split("\n").forEach(l=>{const[c,n,name,la,ln]=l.split("|");const id=c+"-"+n;DEF[id]=[+la,+ln];B.push({id,c:+c,n:+n,name})});
 const $=s=>document.querySelector(s),rad=x=>x*Math.PI/180;
 const LS="mm-pins-v1";
-let pins={},img={w:0,h:0},V={s:1,x:0,y:0},fitS=1,mode="view",cur=B[0].id,pos=null,head=null,gpsHead=null,acc=0,watch=null,compOn=false,raf=0,fitC=undefined,warned=false;
+let pins={},img={w:0,h:0},V={s:1,x:0,y:0},fitS=1,mode="view",cur=B[0].id,pos=null,head=null,gpsHead=null,acc=0,watch=null,compOn=false,raf=0,fitC=undefined,warned=false,outWarn=false;
 try{pins=JSON.parse(localStorage.getItem(LS)||"{}")||{}}catch(e){pins={}}
 const savePins=()=>{fitC=undefined;try{localStorage.setItem(LS,JSON.stringify(pins))}catch(e){}};
 let tt=0;function toast(m,ms=2800){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),ms)}
@@ -214,6 +214,8 @@ function toPx(p){const f=getFit();if(!f)return null;const g=mt(p[0],p[1]),b=f.af
  return{x:b[0]+cx/sw,y:b[1]+cy/sw,A0:f.A[0],A1:f.A[1],D0:f.D[0],D1:f.D[1]}}
 function updMe(){const me=$("#me");if(!pos||!img.w){me.hidden=true;return}
  const r=toPx(pos);if(!r){me.hidden=true;if(!warned){warned=true;toast("現在地を表示するには、「位置合わせ」で3棟以上(多いほど正確)の位置を登録してください。",6000)}return}
+ if(r.x<-img.w*.1||r.y<-img.h*.1||r.x>img.w*1.1||r.y>img.h*1.1){me.hidden=true;me._p=null;if(!outWarn){outWarn=true;toast("現在地が地図の範囲外です。明治村の中で試してください。",5000)}return}
+ outWarn=false;
  me.hidden=false;me.style.left=r.x+"px";me.style.top=r.y+"px";
  const h=head!=null?head:gpsHead,tri=$("#tri"),dot=$("#dot");
  if(h!=null){tri.style.display="";dot.style.display="none";const s=Math.sin(rad(h)),c=Math.cos(rad(h));me.style.setProperty("--rot",Math.atan2(r.A0*s+r.A1*c,-(r.D0*s+r.D1*c))*180/Math.PI+"deg")}else{tri.style.display="none";dot.style.display=""}
@@ -224,18 +226,19 @@ $("#centerBtn").onclick=()=>{if(!pos){toast("先に「現在地」を押して�
 $("#gpsBtn").onclick=()=>{
  if(!navigator.geolocation){toast("この端末では位置情報が使えません");return}
  if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null;pos=null;$("#gpsBtn").setAttribute("aria-pressed","false");updMe();toast("現在地を止めました");return}
- $("#gpsBtn").setAttribute("aria-pressed","true");toast("現在地を探しています…",8000);
+ $("#gpsBtn").setAttribute("aria-pressed","true");toast("現在地を探しています…",8000);startCompass(true);
  watch=navigator.geolocation.watchPosition(p=>{const first=!pos;pos=[p.coords.latitude,p.coords.longitude];acc=p.coords.accuracy;
-  gpsHead=(p.coords.heading!=null&&!isNaN(p.coords.heading)&&p.coords.speed>.5)?p.coords.heading:null;warned=warned||!first;updMe();
-  if(first){toast("現在地を取得しました(誤差 約"+Math.round(acc)+" m)");if(!$("#me").hidden)centerMe(true)}},
+  gpsHead=(p.coords.heading!=null&&!isNaN(p.coords.heading)&&p.coords.speed>.5)?p.coords.heading:null;updMe();
+  if(first&&!$("#me").hidden){toast("現在地を取得しました(誤差 約"+Math.round(acc)+" m)");centerMe(true)}},
   err=>{watch=null;$("#gpsBtn").setAttribute("aria-pressed","false");toast(err.code===1?"位置情報が許可されていません。Safariの設定で許可してから、もう一度押してください。":"現在地を取得できませんでした。電波の良い場所でもう一度試してください。",5000)},
   {enableHighAccuracy:true,maximumAge:2000,timeout:20000})};
-$("#compBtn").onclick=async()=>{
+async function startCompass(quiet){
  try{if(typeof DeviceOrientationEvent!=="undefined"&&DeviceOrientationEvent.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=="granted"){toast("向きの許可がありません。Safariの設定で「モーションと画面の向き」を許可してください。",5000);return}}}catch(e){toast("向きを取得できませんでした");return}
  if(compOn)return;compOn=true;$("#compBtn").setAttribute("aria-pressed","true");
  const ev="ondeviceorientationabsolute" in window?"deviceorientationabsolute":"deviceorientation";
  addEventListener(ev,e=>{let h=e.webkitCompassHeading;if(h==null&&e.alpha!=null&&(e.absolute||ev==="deviceorientationabsolute"))h=360-e.alpha;if(h==null)return;head=(h+360)%360;sched()});
- toast("向きを使います。スマホを水平に持つと安定します。")};
+ if(!quiet)toast("向きを使います。スマホを水平に持つと安定します。")}
+$("#compBtn").onclick=()=>startCompass(false);
 /* menu */
 $("#menuBtn").onclick=()=>$("#menu").hidden=false;$("#closeMenu").onclick=()=>$("#menu").hidden=true;
 $("#exp").onclick=()=>{$("#io").value=JSON.stringify(pins)};

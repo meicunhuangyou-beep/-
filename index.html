@@ -33,7 +33,8 @@ button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px sol
 #empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:var(--bg);color:var(--fg)}
 #empty p{margin:0;max-width:22em;line-height:1.7}
 .primary{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:10px 16px;font-weight:700}
-#toast{position:absolute;left:12px;right:12px;top:10px;background:rgba(15,20,30,.9);color:#fff;border-radius:6px;padding:8px 12px;font-size:14px;line-height:1.5;pointer-events:none;opacity:0;transition:opacity .2s}
+#allBtn{position:absolute;right:8px;top:8px;z-index:4;padding:6px 10px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+#toast{position:absolute;left:12px;right:84px;top:10px;background:rgba(15,20,30,.9);color:#fff;border-radius:6px;padding:8px 12px;font-size:14px;line-height:1.5;pointer-events:none;opacity:0;transition:opacity .2s}
 #toast.on{opacity:1}
 #reg{background:var(--bg);color:var(--fg);padding:8px 12px;border-top:1px solid var(--line)}
 #reg .r{display:flex;gap:6px;align-items:center}
@@ -82,6 +83,7 @@ footer .btn[aria-pressed=true]{background:var(--me);color:#fff}
     <div id="bar" hidden><span id="barT"></span><button class="btn" id="barGo">案内</button><button class="btn" id="barX" aria-label="閉じる">×</button></div>
     <div id="dsheet" hidden><button class="btn" id="dClose">閉じる</button><input type="text" id="dq" placeholder="建物名や番号で探す" aria-label="行き先を探す"><div id="dlist"></div></div>
     <div id="tp" hidden><span style="flex:1;min-width:10em">テストモード: 地図を長押しして現在地を置きます。押したまま動かすと歩くように動きます。</span><button class="btn" id="tL" aria-label="向きを左に15度回す">↺</button><button class="btn" id="tR" aria-label="向きを右に15度回す">↻</button><button class="btn" id="tX">終了</button></div>
+    <button class="btn" id="allBtn" hidden>全体</button>
     <div id="toast" role="status"></div>
     <div id="menu" hidden>
       <button class="btn" id="closeMenu">閉じる</button>
@@ -217,7 +219,7 @@ function regCustom(c){if(DEF[c.id])return;DEF[c.id]=c.g;B.push({id:c.id,c:0,n:"�
 custom.forEach(regCustom);
 let hOff=0,dec=false;try{hOff=+localStorage.getItem("mm-ho")||0;dec=localStorage.getItem("mm-dec")==="1"}catch(e){}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const LR="mm-roads-v2";let RD={nodes:{},edges:[],nid:1},hist=[],last=null,eraser=false,dest=null,cand=null,route=null,routeMsg="",testMode=false,fakePx=null,fakeHead=0;
+const LR="mm-roads-v2";let RD={nodes:{},edges:[],nid:1},hist=[],last=null,eraser=false,dest=null,cand=null,route=null,routeMsg="",testMode=false,fakePx=null,fakeHead=0,isDef=false,viewAll=false;
 try{const o=JSON.parse(localStorage.getItem(LR)||"null");if(o&&o.nodes&&Array.isArray(o.edges))RD={nodes:o.nodes,edges:o.edges,nid:o.nid||1000}}catch(e){}
 const lab=b=>b.c?b.c+"丁目"+b.n+"番地 "+b.name:"★ "+b.name;
 const savePins=()=>{fitC=undefined;try{localStorage.setItem(LS,JSON.stringify(pins))}catch(e){}};
@@ -226,11 +228,11 @@ let tt=0,hl=0;function toast(m,ms=2800){const t=$("#toast");t.textContent=m;t.cl
 const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open("mm",1);r.onupgradeneeded=()=>r.result.createObjectStore("k");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const idbSet=async b=>{const d=await idb();return new Promise((res,rej)=>{const t=d.transaction("k","readwrite");t.objectStore("k").put(b,"map");t.oncomplete=res;t.onerror=()=>rej(t.error)})};
 const idbGet=async()=>{const d=await idb();return new Promise((res,rej)=>{const r=d.transaction("k").objectStore("k").get("map");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})};
-function setImg(url){const im=$("#img");im.onerror=()=>{$("#empty").hidden=false;$("#emptyMsg").textContent="地図の画像(map.jpg)が見つかりません。index.html と同じ場所に map.jpg をアップロードするか、下のボタンで画像を選んでください。"};im.onload=()=>{img={w:im.naturalWidth,h:im.naturalHeight};const w=$("#world");w.style.width=img.w+"px";w.style.height=img.h+"px";$("#roads").setAttribute("viewBox","0 0 "+img.w+" "+img.h);$("#empty").hidden=true;fitView();renderPins();updMe();
+function setImg(url,def){isDef=!!def;const im=$("#img");im.onerror=()=>{$("#empty").hidden=false;$("#emptyMsg").textContent="地図の画像(map2.jpg)が見つかりません。index.html と同じ場所に map2.jpg をアップロードするか、下のボタンで画像を選んでください。"};im.onload=()=>{img={w:im.naturalWidth,h:im.naturalHeight};const w=$("#world");w.style.width=img.w+"px";w.style.height=img.h+"px";$("#roads").setAttribute("viewBox","0 0 "+img.w+" "+img.h);$("#empty").hidden=true;migrate();viewAll=false;$("#allBtn").textContent="全体";$("#allBtn").hidden=!isDef;fitView(false);renderPins();updMe();
  try{const k=img.w+"x"+img.h,o=localStorage.getItem(LS+"-dim");if(o&&o!==k&&Object.keys(pins).length)toast("前回と画像のサイズが違います。位置がずれる場合は、位置合わせをやり直してください。",6000);localStorage.setItem(LS+"-dim",k)}catch(e){}};
  im.src=url}
-function loadBlob(b){setImg(URL.createObjectURL(b))}
-function loadDefault(){setImg("map.jpg")}
+function loadBlob(b){setImg(URL.createObjectURL(b),false)}
+function loadDefault(){setImg("map2.jpg",true)}
 const idbDel=async()=>{const d=await idb();return new Promise((res,rej)=>{const t=d.transaction("k","readwrite");t.objectStore("k").delete("map");t.oncomplete=res;t.onerror=()=>rej(t.error)})};
 $("#file").onchange=e=>{const f=e.target.files[0];if(!f)return;idbSet(f).catch(()=>toast("画像を保存できませんでした。次回も選び直しが必要です。"));loadBlob(f);$("#menu").hidden=true;e.target.value=""};
 $("#pick").onclick=$("#pick2").onclick=()=>$("#file").click();
@@ -238,12 +240,12 @@ idbGet().then(b=>{b?loadBlob(b):loadDefault()}).catch(loadDefault);
 $("#pickDef").onclick=()=>{idbDel().catch(()=>{});loadDefault();$("#menu").hidden=true;toast("初期の地図に戻しました")};
 /* view transform */
 const apply=()=>{const w=$("#world");w.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;w.style.setProperty("--inv",1/V.s);w.classList.toggle("far",V.s<fitS*1.8)};
-function fitView(){const r=$("#vp").getBoundingClientRect();fitS=Math.min(r.width/img.w,r.height/img.h);V={s:fitS,x:(r.width-img.w*fitS)/2,y:(r.height-img.h*fitS)/2};apply()}
+function fitView(whole){const r=$("#vp").getBoundingClientRect();fitS=Math.min(r.width/img.w,r.height/img.h);const b=whole?[0,0,img.w,img.h]:box(),bw=b[2]-b[0],bh=b[3]-b[1],k=Math.min(r.width/bw,r.height/bh);V={s:k,x:r.width/2-(b[0]+bw/2)*k,y:r.height/2-(b[1]+bh/2)*k};apply()}
 function zoomAt(cx,cy,f){const ns=Math.min(fitS*12,Math.max(fitS*.8,V.s*f));f=ns/V.s;V.x=cx-(cx-V.x)*f;V.y=cy-(cy-V.y)*f;V.s=ns;apply()}
 const vp=$("#vp"),P=new Map();let pd=0,pm=null;
 const rect=()=>vp.getBoundingClientRect();
 function two(){const[a,b]=[...P.values()],r=rect();return{d:Math.hypot(a.x-b.x,a.y-b.y),x:(a.x+b.x)/2-r.left,y:(a.y+b.y)/2-r.top}}
-vp.addEventListener("pointerdown",e=>{if(e.target.closest("#menu,#empty,#bar,#dsheet,#tp"))return;vp.setPointerCapture(e.pointerId);const np={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:Date.now()};P.set(e.pointerId,np);
+vp.addEventListener("pointerdown",e=>{if(e.target.closest("#menu,#empty,#bar,#dsheet,#tp,#allBtn"))return;vp.setPointerCapture(e.pointerId);const np={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:Date.now()};P.set(e.pointerId,np);
  if(testMode&&mode==="view"&&P.size===1&&img.w)np.lt=setTimeout(()=>{if(P.size===1&&P.get(e.pointerId)===np&&Math.hypot(np.x-np.x0,np.y-np.y0)<8){np.drag=true;placeFake(np.x,np.y)}},450);if(P.size===2){const t=two();pd=t.d;pm=t}});
 vp.addEventListener("pointermove",e=>{const p=P.get(e.pointerId);if(!p||!img.w)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
  if(p.drag){placeFake(e.clientX,e.clientY);return}if(p.lt&&Math.hypot(p.x-p.x0,p.y-p.y0)>=8){clearTimeout(p.lt);p.lt=0}
@@ -300,7 +302,7 @@ function fakeR(){if(!fakePx)return null;const f=getFit();if(!f)return{x:fakePx[0
 function mpp(){const s=scalePx();return s?1/s:0}
 function updMe(){const me=$("#me");if((!pos&&!testMode)||!img.w||(testMode&&!fakePx)){me.hidden=true;return}
  const r=testMode?fakeR():toPx(pos);if(!r){me.hidden=true;if(!warned){warned=true;toast("現在地を表示するには、「位置合わせ」で3棟以上(多いほど正確)の位置を登録してください。",6000)}return}
- if(r.x<-img.w*.1||r.y<-img.h*.1||r.x>img.w*1.1||r.y>img.h*1.1){me.hidden=true;me._p=null;if(!outWarn){outWarn=true;toast("現在地が地図の範囲外です。明治村の中で試してください。",5000)}return}
+ if(outside(r.x,r.y)){me.hidden=true;me._p=null;if(!outWarn){outWarn=true;toast("現在地が地図の範囲外です。明治村の中で試してください。",5000)}return}
  outWarn=false;
  me.hidden=false;me.style.left=r.x+"px";me.style.top=r.y+"px";
  const h=testMode?fakeHead:head!=null?(head+hOff+(dec?-7.5:0)+720)%360:gpsHead,tri=$("#tri"),dot=$("#dot");
@@ -374,7 +376,7 @@ function computeRoute(fitIt){route=null;routeMsg="";const fin=()=>{renderOverlay
  if(!RD.edges.length){routeMsg="道がまだ登録されていません。「道」で道をなぞってください。";fin();if(fitIt)fitTo([dp,dp]);return}
  const sp=testMode?(fakePx?{x:fakePx[0],y:fakePx[1]}:null):(pos&&toPx(pos)),sc=scalePx();
  if(!sp||!sc){routeMsg=testMode?"地図を長押しして、現在地を置いてください。":pos?"位置合わせが足りないため、経路を出せません。":"「現在地」を押すと、道に沿った経路が出ます。";fin();if(fitIt)fitTo([dp,dp]);return}
- if(sp.x<-img.w*.1||sp.y<-img.h*.1||sp.x>img.w*1.1||sp.y>img.h*1.1){routeMsg="現在地が地図の範囲外です。";fin();if(fitIt)fitTo([dp,dp]);return}
+ if(outside(sp.x,sp.y)){routeMsg="現在地が地図の範囲外です。";fin();if(fitIt)fitTo([dp,dp]);return}
  if(Math.hypot(sp.x-dp[0],sp.y-dp[1])*mpp(dp[0],dp[1])<15){routeMsg="目的地に着きました。";fin();return}
  const S=nearestOnEdges([sp.x,sp.y]),D=nearestOnEdges(dp),r=shortest(S,D);
  if(!r){routeMsg="道がつながっていません。道の登録を確認してください。";route={pts:[[sp.x,sp.y],dp],con:[],broken:true}}
@@ -417,9 +419,19 @@ function setTest(on){testMode=on;
 $("#tm").onclick=()=>setTest(!testMode);$("#tX").onclick=()=>setTest(false);
 $("#tL").onclick=()=>{fakeHead=(fakeHead+345)%360;updMe()};$("#tR").onclick=()=>{fakeHead=(fakeHead+15)%360;updMe()};
 $("#autoBtn").onclick=()=>{const f=getFit();if(!f||f.pts.length<4){toast("先に、離れた場所の建物を4棟以上登録してください",4000);return}
- let n=0;B.forEach(b=>{if(pins[b.id]||!DEF[b.id])return;const r=toPx(DEF[b.id]);if(!r)return;const x=Math.round(r.x),y=Math.round(r.y);if(x<0||y<0||x>img.w||y>img.h)return;pins[b.id]=[x,y];auto[b.id]=1;n++});
+ let n=0;B.forEach(b=>{if(pins[b.id]||!DEF[b.id])return;const r=toPx(DEF[b.id]);if(!r)return;const x=Math.round(r.x),y=Math.round(r.y);const bb=box();if(x<bb[0]||y<bb[1]||x>bb[2]||y>bb[3])return;pins[b.id]=[x,y];auto[b.id]=1;n++});
  saveAuto();savePins();renderPins();refreshReg();updMe();toast(n+"棟を仮に置きました。ずれている点は、建物を選んでタップし直してください。",6000)};
 $("#autoClr").onclick=()=>{Object.keys(auto).forEach(k=>delete pins[k]);auto={};saveAuto();savePins();renderPins();refreshReg();updMe();toast("仮の点を消しました")};
+const DEFBOX=[432,20,1968,2706],OFF=[440,27],OLDDIM="1522x2672";
+const box=()=>isDef?DEFBOX:[0,0,img.w,img.h];
+function outside(x,y){const b=box(),mw=(b[2]-b[0])*.1,mh=(b[3]-b[1])*.1;return x<b[0]-mw||y<b[1]-mh||x>b[2]+mw||y>b[3]+mh}
+function migrate(){try{if(!isDef||localStorage.getItem("mm-mapver")==="full1")return;
+ if(localStorage.getItem(LS+"-dim")===OLDDIM&&(Object.keys(pins).length||RD.edges.length)){
+  Object.keys(pins).forEach(k=>{pins[k]=[pins[k][0]+OFF[0],pins[k][1]+OFF[1]]});
+  for(const k in RD.nodes)RD.nodes[k]=[RD.nodes[k][0]+OFF[0],RD.nodes[k][1]+OFF[1]];
+  savePins();saveRD();localStorage.setItem(LS+"-dim",img.w+"x"+img.h)}
+ localStorage.setItem("mm-mapver","full1")}catch(e){}}
+$("#allBtn").onclick=()=>{viewAll=!viewAll;fitView(viewAll);$("#allBtn").textContent=viewAll?"地図":"全体"};
 function menuInfo(){const f=getFit(),t=$("#tilt");
  if(!f)t.textContent="地図の傾き: 3点以上の位置合わせが必要です。";
  else{const tl=Math.atan2(f.A[1],-f.D[1])*180/Math.PI,sc=Math.sqrt(Math.abs(f.A[0]*f.D[1]-f.A[1]*f.D[0]));
@@ -436,7 +448,7 @@ $("#cadd").onclick=()=>{const nm=$("#cname").value.trim()||"基準点",m=$("#cll
  if(!m||la<34||la>37||ln<136||ln>138){toast("座標は「緯度, 経度」の形で入力してください(例 35.3470, 136.9890)",4000);return}
  const c={id:"x"+Date.now().toString(36),name:nm,g:[la,ln]};custom.push(c);saveCustom();regCustom(c);cur=c.id;$("#menu").hidden=true;setMode("reg");
  toast("地図上の「"+nm+"」の場所をタップしてください",5000);$("#cname").value="";$("#cll").value=""};
-addEventListener("resize",()=>{if(img.w)fitView()});
+addEventListener("resize",()=>{if(img.w)fitView(viewAll)});
 refreshReg();
 </script>
 </body>

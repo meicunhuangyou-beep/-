@@ -23,9 +23,11 @@ button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px sol
 #vp{flex:1;position:relative;overflow:hidden;touch-action:none;background:#c9cfd6}
 #world{position:absolute;left:0;top:0;transform-origin:0 0}
 #img{display:block;pointer-events:none;-webkit-user-drag:none}
-.pin{position:absolute;transform:translate(-50%,-50%) scale(var(--inv,1));min-width:22px;height:22px;padding:0 4px;border-radius:11px;background:var(--ink);color:var(--ink-fg);border:2px solid #fff;font:700 12px/18px sans-serif;text-align:center;white-space:nowrap}
-.pin.cur{background:var(--acc)}
-.far .pin{min-width:10px;height:10px;padding:0;border-width:1.5px;font-size:0;line-height:0}
+.pin{position:absolute;transform:translate(-50%,-50%) scale(var(--inv,1));min-width:20px;height:20px;padding:0 3px;border-radius:10px;background:var(--ink);color:#fff;border:2px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.5);font:700 11px/16px sans-serif;text-align:center;white-space:nowrap}
+.pin.c1{background:#ae6a20}.pin.c2{background:#3478a8}.pin.c3{background:#a73745}.pin.c4{background:#1e855b}.pin.c5{background:#4c4e96}
+.pin.auto{border-style:dashed;opacity:.8}
+.pin.cur{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--acc);z-index:3}
+.far .pin{min-width:15px;height:15px;padding:0 2px;border-width:1.5px;font-size:9px;line-height:12px}
 #me{position:absolute;width:40px;height:40px;transform:translate(-50%,-50%) scale(var(--inv,1)) rotate(var(--rot,0deg));pointer-events:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
 #me svg{width:100%;height:100%}
 #empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:var(--bg);color:var(--fg)}
@@ -76,7 +78,7 @@ footer .btn[aria-pressed=true]{background:var(--me);color:#fff}
     <div id="world"><img id="img" alt="明治村の地図"><svg id="roads" viewBox="0 0 100 100" aria-hidden="true"></svg><div id="nodes"></div><div id="pins"></div><div id="dst" hidden></div>
       <div id="me" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><circle id="dot" cx="20" cy="20" r="9" fill="#1f6feb" stroke="#fff" stroke-width="3"/><polygon id="tri" points="20,3 32,34 20,27 8,34" fill="#1f6feb" stroke="#fff" stroke-width="3" stroke-linejoin="round" style="display:none"/></svg></div>
     </div>
-    <div id="empty"><p>明治村の地図画像を選んでください。画像はこのスマホの中だけに保存され、公開されません。</p><button class="primary" id="pick">地図画像を選ぶ</button></div>
+    <div id="empty" hidden><p id="emptyMsg">地図の画像が見つかりません。</p><button class="primary" id="pick">地図画像を選ぶ</button></div>
     <div id="bar" hidden><span id="barT"></span><button class="btn" id="barGo">案内</button><button class="btn" id="barX" aria-label="閉じる">×</button></div>
     <div id="dsheet" hidden><button class="btn" id="dClose">閉じる</button><input type="text" id="dq" placeholder="建物名や番号で探す" aria-label="行き先を探す"><div id="dlist"></div></div>
     <div id="tp" hidden><span style="flex:1;min-width:10em">テストモード: 地図を長押しして現在地を置きます。押したまま動かすと歩くように動きます。</span><button class="btn" id="tL" aria-label="向きを左に15度回す">↺</button><button class="btn" id="tR" aria-label="向きを右に15度回す">↻</button><button class="btn" id="tX">終了</button></div>
@@ -86,7 +88,7 @@ footer .btn[aria-pressed=true]{background:var(--me);color:#fff}
       <h2>動作確認用</h2>
       <div class="r"><button class="btn" id="tm" aria-pressed="false">テストモードを始める</button></div>
       <p class="hint">現地に行かなくても、現在地を地図の上に自由に置いて、表示や経路を確認できます。</p>
-      <h2>地図画像</h2><div class="r"><button class="btn" id="pick2">画像を選び直す</button></div>
+      <h2>地図画像</h2><div class="r"><button class="btn" id="pick2">別の画像を選ぶ</button><button class="btn" id="pickDef">初期の地図に戻す</button></div>
       <h2>向きの補正</h2>
       <p class="hint" id="tilt"></p>
       <div class="r"><button class="btn" id="dec" aria-pressed="false">磁北から真北への補正(愛知は約7.5°)</button></div>
@@ -113,6 +115,8 @@ footer .btn[aria-pressed=true]{background:var(--me);color:#fff}
     <p class="hint"><span id="cnt"></span>。選んだ建物の場所を、地図の上でタップしてください。</p>
     <div class="r" style="margin-top:6px"><input type="text" id="gin" aria-label="この建物のGPS座標" style="flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit"><button class="btn" id="gset">座標を更新</button><a class="btn" id="gmap" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">確認</a></div>
     <p class="hint" id="gnote"></p>
+    <div class="r" style="margin-top:6px"><button class="btn" id="autoBtn">未登録を自動で仮置き</button><button class="btn" id="autoClr">仮の点を消す</button></div>
+    <p class="hint">離れた場所の建物を4〜6棟登録してから押すと、残りをGPS座標から仮に置きます。仮の点は点線で出ます。建物を選んでタップし直すと、本登録になります。</p>
   </div>
   <div id="rd" hidden>
     <div class="r"><button class="btn" id="rEnd">線を終える</button><button class="btn" id="rUndo">1つ戻す</button><button class="btn" id="rEra" aria-pressed="false">消しゴム</button><button class="btn" id="rClr">全部消す</button></div>
@@ -201,17 +205,19 @@ const DEF0={...DEF},LG="mm-gps-v1";let GO={};
 try{GO=JSON.parse(localStorage.getItem(LG)||"{}")||{};Object.keys(GO).forEach(k=>{if(DEF0[k]&&Array.isArray(GO[k])&&GO[k].length===2)DEF[k]=GO[k]})}catch(e){GO={}}
 const saveGO=()=>{try{localStorage.setItem(LG,JSON.stringify(GO))}catch(e){}};
 const $=s=>document.querySelector(s),rad=x=>x*Math.PI/180;
-const LS="mm-pins-v1";
+const LS="mm-pins-v2",LAU="mm-auto-v2";
 let pins={},img={w:0,h:0},V={s:1,x:0,y:0},fitS=1,mode="view",cur=B[0].id,pos=null,head=null,gpsHead=null,acc=0,watch=null,compOn=false,raf=0,fitC=undefined,warned=false,outWarn=false;
 try{pins=JSON.parse(localStorage.getItem(LS)||"{}")||{}}catch(e){pins={}}
 const LC="mm-custom-v1";let custom=[];
 try{custom=JSON.parse(localStorage.getItem(LC)||"[]")||[]}catch(e){custom=[]}
+let auto={};try{auto=JSON.parse(localStorage.getItem(LAU)||"{}")||{}}catch(e){auto={}}
+const saveAuto=()=>{try{localStorage.setItem(LAU,JSON.stringify(auto))}catch(e){}};
 const saveCustom=()=>{try{localStorage.setItem(LC,JSON.stringify(custom))}catch(e){}};
 function regCustom(c){if(DEF[c.id])return;DEF[c.id]=c.g;B.push({id:c.id,c:0,n:"★",name:c.name})}
 custom.forEach(regCustom);
 let hOff=0,dec=false;try{hOff=+localStorage.getItem("mm-ho")||0;dec=localStorage.getItem("mm-dec")==="1"}catch(e){}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const LR="mm-roads-v1";let RD={nodes:{},edges:[],nid:1},hist=[],last=null,eraser=false,dest=null,cand=null,route=null,routeMsg="",testMode=false,fakePx=null,fakeHead=0;
+const LR="mm-roads-v2";let RD={nodes:{},edges:[],nid:1},hist=[],last=null,eraser=false,dest=null,cand=null,route=null,routeMsg="",testMode=false,fakePx=null,fakeHead=0;
 try{const o=JSON.parse(localStorage.getItem(LR)||"null");if(o&&o.nodes&&Array.isArray(o.edges))RD={nodes:o.nodes,edges:o.edges,nid:o.nid||1000}}catch(e){}
 const lab=b=>b.c?b.c+"丁目"+b.n+"番地 "+b.name:"★ "+b.name;
 const savePins=()=>{fitC=undefined;try{localStorage.setItem(LS,JSON.stringify(pins))}catch(e){}};
@@ -220,12 +226,16 @@ let tt=0,hl=0;function toast(m,ms=2800){const t=$("#toast");t.textContent=m;t.cl
 const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open("mm",1);r.onupgradeneeded=()=>r.result.createObjectStore("k");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const idbSet=async b=>{const d=await idb();return new Promise((res,rej)=>{const t=d.transaction("k","readwrite");t.objectStore("k").put(b,"map");t.oncomplete=res;t.onerror=()=>rej(t.error)})};
 const idbGet=async()=>{const d=await idb();return new Promise((res,rej)=>{const r=d.transaction("k").objectStore("k").get("map");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})};
-function loadBlob(b){const im=$("#img");im.onload=()=>{img={w:im.naturalWidth,h:im.naturalHeight};const w=$("#world");w.style.width=img.w+"px";w.style.height=img.h+"px";$("#roads").setAttribute("viewBox","0 0 "+img.w+" "+img.h);$("#empty").hidden=true;fitView();renderPins();updMe();
+function setImg(url){const im=$("#img");im.onerror=()=>{$("#empty").hidden=false;$("#emptyMsg").textContent="地図の画像(map.jpg)が見つかりません。index.html と同じ場所に map.jpg をアップロードするか、下のボタンで画像を選んでください。"};im.onload=()=>{img={w:im.naturalWidth,h:im.naturalHeight};const w=$("#world");w.style.width=img.w+"px";w.style.height=img.h+"px";$("#roads").setAttribute("viewBox","0 0 "+img.w+" "+img.h);$("#empty").hidden=true;fitView();renderPins();updMe();
  try{const k=img.w+"x"+img.h,o=localStorage.getItem(LS+"-dim");if(o&&o!==k&&Object.keys(pins).length)toast("前回と画像のサイズが違います。位置がずれる場合は、位置合わせをやり直してください。",6000);localStorage.setItem(LS+"-dim",k)}catch(e){}};
- im.src=URL.createObjectURL(b)}
+ im.src=url}
+function loadBlob(b){setImg(URL.createObjectURL(b))}
+function loadDefault(){setImg("map.jpg")}
+const idbDel=async()=>{const d=await idb();return new Promise((res,rej)=>{const t=d.transaction("k","readwrite");t.objectStore("k").delete("map");t.oncomplete=res;t.onerror=()=>rej(t.error)})};
 $("#file").onchange=e=>{const f=e.target.files[0];if(!f)return;idbSet(f).catch(()=>toast("画像を保存できませんでした。次回も選び直しが必要です。"));loadBlob(f);$("#menu").hidden=true;e.target.value=""};
 $("#pick").onclick=$("#pick2").onclick=()=>$("#file").click();
-idbGet().then(b=>{if(b)loadBlob(b)}).catch(()=>{});
+idbGet().then(b=>{b?loadBlob(b):loadDefault()}).catch(loadDefault);
+$("#pickDef").onclick=()=>{idbDel().catch(()=>{});loadDefault();$("#menu").hidden=true;toast("初期の地図に戻しました")};
 /* view transform */
 const apply=()=>{const w=$("#world");w.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;w.style.setProperty("--inv",1/V.s);w.classList.toggle("far",V.s<fitS*1.8)};
 function fitView(){const r=$("#vp").getBoundingClientRect();fitS=Math.min(r.width/img.w,r.height/img.h);V={s:fitS,x:(r.width-img.w*fitS)/2,y:(r.height-img.h*fitS)/2};apply()}
@@ -243,8 +253,9 @@ const endP=e=>{const p=P.get(e.pointerId);if(!p)return;clearTimeout(p.lt);P.dele
 vp.addEventListener("pointerup",endP);vp.addEventListener("pointercancel",endP);
 vp.addEventListener("wheel",e=>{if(!img.w)return;e.preventDefault();const r=rect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*.0015))},{passive:false});
 /* pins & registration */
-function renderPins(){$("#pins").innerHTML=mode!=="reg"?"":B.filter(b=>pins[b.id]).map(b=>`<div class="pin${mode==="reg"&&b.id===cur?" cur":""}" data-id="${b.id}" style="left:${pins[b.id][0]}px;top:${pins[b.id][1]}px">${b.n}</div>`).join("")}
-function refreshReg(){const s=$("#sel");s.innerHTML=B.map(b=>`<option value="${b.id}">${b.n} ${esc(b.name)}${pins[b.id]?" ✓":""}</option>`).join("");s.value=cur;$("#cnt").textContent=B.filter(b=>pins[b.id]).length+" / "+B.length+" 棟を登録済み";
+const isCur=b=>mode==="reg"?b.id===cur:mode==="view"?(cand?b.id===cand.id:!!dest&&b.id===dest.id):false;
+function renderPins(){$("#pins").innerHTML=mode==="road"?"":B.filter(b=>pins[b.id]).map(b=>`<div class="pin${b.c?" c"+b.c:""}${isCur(b)?" cur":""}${auto[b.id]?" auto":""}" data-id="${b.id}" style="left:${pins[b.id][0]}px;top:${pins[b.id][1]}px">${b.n}</div>`).join("")}
+function refreshReg(){const s=$("#sel");s.innerHTML=B.map(b=>`<option value="${b.id}">${b.n} ${esc(b.name)}${pins[b.id]?(auto[b.id]?" (仮)":" ✓"):""}</option>`).join("");s.value=cur;const na=Object.keys(auto).filter(k=>pins[k]).length;$("#cnt").textContent=B.filter(b=>pins[b.id]&&!auto[b.id]).length+" / "+B.length+" 棟を登録済み"+(na?"(仮 "+na+" 棟)":"");
  const q=DEF[cur];if(q){$("#gin").value=q[0]+", "+q[1];$("#gmap").href="https://www.google.com/maps/search/?api=1&query="+q[0]+","+q[1];$("#gnote").textContent=GO[cur]?"この建物のGPS座標は更新済みです(初期値と違います)。":""}}
 function setMode(m){mode=m;document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-pressed",t.dataset.m===m));$("#reg").hidden=m!=="reg";$("#rd").hidden=m!=="road";renderPins();refreshReg();renderOverlay();barRender();dstMark();roadInfo()}
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>setMode(t.dataset.m));
@@ -252,41 +263,33 @@ const idx=()=>B.findIndex(b=>b.id===cur);
 const go=d=>{cur=B[(idx()+d+B.length)%B.length].id;renderPins();refreshReg()};
 $("#prev").onclick=()=>go(-1);$("#next").onclick=()=>go(1);
 $("#sel").onchange=e=>{cur=e.target.value;renderPins();refreshReg()};
-$("#del").onclick=()=>{delete pins[cur];if(cur[0]==="x"){const i=B.findIndex(b=>b.id===cur);if(i>=0)B.splice(i,1);delete DEF[cur];custom=custom.filter(c=>c.id!==cur);saveCustom();cur=B[0].id}savePins();renderPins();refreshReg();updMe()};
+$("#del").onclick=()=>{delete pins[cur];delete auto[cur];saveAuto();if(cur[0]==="x"){const i=B.findIndex(b=>b.id===cur);if(i>=0)B.splice(i,1);delete DEF[cur];custom=custom.filter(c=>c.id!==cur);saveCustom();cur=B[0].id}savePins();renderPins();refreshReg();updMe()};
 function tap(x,y){const el=document.elementFromPoint(x,y),pin=el&&el.closest&&el.closest(".pin");
- if(pin){const b=B.find(k=>k.id===pin.dataset.id);if(mode==="reg"){cur=b.id;renderPins();refreshReg()}toast(lab(b));return}
+ if(pin){const b=B.find(k=>k.id===pin.dataset.id);if(mode==="reg"){cur=b.id;renderPins();refreshReg()}else if(mode==="view"){cand=b;barRender()}toast(lab(b));return}
  if(mode==="road"){roadTap(x,y);return}
  if(mode==="view"&&img.w){const r0=rect(),bx=(x-r0.left-V.x)/V.s,by=(y-r0.top-V.y)/V.s;let best=null,bd=1e9;
   B.forEach(b=>{const q=pins[b.id];if(!q)return;const d=Math.hypot(q[0]-bx,q[1]-by)*V.s;if(d<bd){bd=d;best=b}});
-  if(best&&bd<34){cand=best;barRender();toast(lab(best),3500);const q=pins[best.id];$("#pins").innerHTML=`<div class="pin cur" style="left:${q[0]}px;top:${q[1]}px">${best.n}</div>`;clearTimeout(hl);hl=setTimeout(()=>{if(mode==="view")$("#pins").innerHTML=""},3500)}
+  if(best&&bd<34){cand=best;barRender();toast(lab(best),3500)}
   return}
  if(mode!=="reg"||!img.w)return;const r=rect(),ix=(x-r.left-V.x)/V.s,iy=(y-r.top-V.y)/V.s;
  if(ix<0||iy<0||ix>img.w||iy>img.h)return;
- pins[cur]=[Math.round(ix),Math.round(iy)];savePins();
+ pins[cur]=[Math.round(ix),Math.round(iy)];delete auto[cur];saveAuto();savePins();
  let n=0,i=idx();for(;n<B.length;n++){i=(i+1)%B.length;if(!pins[B[i].id])break}
  if(n<B.length)cur=B[i].id;else toast("すべての建物を登録しました");
  renderPins();refreshReg();updMe()}
 /* GPS -> image position */
 const LA0=35.343,LN0=136.991,KX=111320*Math.cos(rad(LA0)),KY=110540,mt=(la,ln)=>[(ln-LN0)*KX,(la-LA0)*KY];
 function solve3(M,b){const a=M.map((r,i)=>[...r,b[i]]);for(let i=0;i<3;i++){let k=i;for(let r=i+1;r<3;r++)if(Math.abs(a[r][i])>Math.abs(a[k][i]))k=r;if(Math.abs(a[k][i])<1e-9)return null;[a[i],a[k]]=[a[k],a[i]];for(let r=0;r<3;r++)if(r!==i){const f=a[r][i]/a[i][i];for(let c=i;c<4;c++)a[r][c]-=f*a[i][c]}}return a.map((r,i)=>r[3]/r[i])}
-function solveN(M,b){const n=b.length,a=M.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let k=i;for(let r=i+1;r<n;r++)if(Math.abs(a[r][i])>Math.abs(a[k][i]))k=r;if(Math.abs(a[k][i])<1e-12)return null;[a[i],a[k]]=[a[k],a[i]];for(let r=0;r<n;r++)if(r!==i){const f=a[r][i]/a[i][i];for(let c=i;c<=n;c++)a[r][c]-=f*a[i][c]}}return a.map((r,i)=>r[n]/r[i])}
-function homog(pts){const sx=500,cx=img.w/2,cy=img.h/2,sp=Math.max(img.w,img.h),M=Array.from({length:8},()=>Array(8).fill(0)),r=Array(8).fill(0);
- pts.forEach(({g,p})=>{const X=g[0]/sx,Y=g[1]/sx,u=(p[0]-cx)/sp,v=(p[1]-cy)/sp;
-  [[[X,Y,1,0,0,0,-u*X,-u*Y],u],[[0,0,0,X,Y,1,-v*X,-v*Y],v]].forEach(([a,t])=>{for(let i=0;i<8;i++){for(let j=0;j<8;j++)M[i][j]+=a[i]*a[j];r[i]+=a[i]*t}})});
- for(let i=0;i<8;i++)M[i][i]+=1e-9;
- const h=solveN(M,r);if(!h)return null;
- return g=>{const X=g[0]/sx,Y=g[1]/sx,d=h[6]*X+h[7]*Y+1;if(!(d>.05))return null;return[(h[0]*X+h[1]*Y+h[2])/d*sp+cx,(h[3]*X+h[4]*Y+h[5])/d*sp+cy]}}
 function axes(af,g){const h=10,e1=af([g[0]+h,g[1]]),e0=af([g[0]-h,g[1]]),n1=af([g[0],g[1]+h]),n0=af([g[0],g[1]-h]);return{ex:[(e1[0]-e0[0])/(2*h),(e1[1]-e0[1])/(2*h)],ny:[(n1[0]-n0[0])/(2*h),(n1[1]-n0[1])/(2*h)]}}
 function getFit(){if(fitC!==undefined)return fitC;fitC=null;
- const pts=B.filter(b=>pins[b.id]).map(b=>({id:b.id,g:mt(...DEF[b.id]),p:pins[b.id]}));if(pts.length<3)return null;
+ const pts=B.filter(b=>pins[b.id]&&!auto[b.id]).map(b=>({id:b.id,g:mt(...DEF[b.id]),p:pins[b.id]}));if(pts.length<3)return null;
  const S=[[0,0,0],[0,0,0],[0,0,0]],U=[0,0,0],W=[0,0,0];
  pts.forEach(({g,p})=>{const v=[g[0],g[1],1];for(let i=0;i<3;i++){for(let j=0;j<3;j++)S[i][j]+=v[i]*v[j];U[i]+=v[i]*p[0];W[i]+=v[i]*p[1]}});
  const A=solve3(S,U),D=solve3(S,W);if(!A||!D)return null;
- const afA=g=>[A[0]*g[0]+A[1]*g[1]+A[2],D[0]*g[0]+D[1]*g[1]+D[2]];let af=afA;
- if(pts.length>=8){const H=homog(pts);if(H&&pts.every(q=>H(q.g))){const rms=f=>Math.sqrt(pts.reduce((s,q)=>{const a=f(q.g);return s+(a[0]-q.p[0])**2+(a[1]-q.p[1])**2},0)/pts.length);if(rms(H)<rms(afA)*.97)af=g=>H(g)||afA(g)}}
+ const afA=g=>[A[0]*g[0]+A[1]*g[1]+A[2],D[0]*g[0]+D[1]*g[1]+D[2]];const af=afA;
  pts.forEach(q=>{const a=af(q.g);q.r=[q.p[0]-a[0],q.p[1]-a[1]]});
  const ax=axes(af,[0,0]);
- return fitC={A:[ax.ex[0],ax.ny[0],0],D:[ax.ex[1],ax.ny[1],0],pts,af,kind:af===afA?"affine":"projective"}}
+ return fitC={A:[ax.ex[0],ax.ny[0],0],D:[ax.ex[1],ax.ny[1],0],pts,af}}
 function toPx(p){const f=getFit();if(!f)return null;const g=mt(p[0],p[1]),b=f.af(g);
  const n=f.pts.map(q=>({q,d:Math.hypot(g[0]-q.g[0],g[1]-q.g[1])})).sort((a,c)=>a.d-c.d).slice(0,6);
  let sw=0,cx=0,cy=0;n.forEach(({q,d})=>{const w=1/(d*d+25);sw+=w;cx+=w*q.r[0];cy+=w*q.r[1]});
@@ -294,9 +297,7 @@ function toPx(p){const f=getFit();if(!f)return null;const g=mt(p[0],p[1]),b=f.af
 function fakeR(){if(!fakePx)return null;const f=getFit();if(!f)return{x:fakePx[0],y:fakePx[1],A0:1,A1:0,D0:0,D1:-1};
  let best=null,bd=1e18;f.pts.forEach(q=>{const d=Math.hypot(q.p[0]-fakePx[0],q.p[1]-fakePx[1]);if(d<bd){bd=d;best=q}});
  const ax=axes(f.af,best.g);return{x:fakePx[0],y:fakePx[1],A0:ax.ex[0],A1:ax.ny[0],D0:ax.ex[1],D1:ax.ny[1]}}
-function mpp(x,y){const f=getFit();if(!f)return 0;const n=f.pts.map(q=>({q,d:Math.hypot(q.p[0]-x,q.p[1]-y)})).sort((a,b)=>a.d-b.d).slice(0,5),rs=[];
- for(let i=0;i<n.length;i++)for(let j=i+1;j<n.length;j++){const a=n[i].q,b=n[j].q,dp=Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]);if(dp>20)rs.push(Math.hypot(a.g[0]-b.g[0],a.g[1]-b.g[1])/dp)}
- if(!rs.length){const s=scalePx();return s?1/s:0}rs.sort((a,b)=>a-b);return rs[rs.length>>1]}
+function mpp(){const s=scalePx();return s?1/s:0}
 function updMe(){const me=$("#me");if((!pos&&!testMode)||!img.w||(testMode&&!fakePx)){me.hidden=true;return}
  const r=testMode?fakeR():toPx(pos);if(!r){me.hidden=true;if(!warned){warned=true;toast("現在地を表示するには、「位置合わせ」で3棟以上(多いほど正確)の位置を登録してください。",6000)}return}
  if(r.x<-img.w*.1||r.y<-img.h*.1||r.x>img.w*1.1||r.y>img.h*1.1){me.hidden=true;me._p=null;if(!outWarn){outWarn=true;toast("現在地が地図の範囲外です。明治村の中で試してください。",5000)}return}
@@ -327,9 +328,9 @@ async function startCompass(quiet){
 $("#compBtn").onclick=()=>startCompass(false);
 /* menu */
 $("#menuBtn").onclick=()=>{$("#menu").hidden=false;menuInfo()};$("#closeMenu").onclick=()=>$("#menu").hidden=true;
-$("#exp").onclick=()=>{$("#io").value=JSON.stringify({pins,custom,roads:RD,gps:GO})};
-$("#imp").onclick=()=>{try{const o=JSON.parse($("#io").value),pp=o.pins||o,n={};(o.custom||[]).forEach(c=>{if(c&&c.id&&Array.isArray(c.g)&&!custom.find(k=>k.id===c.id)){custom.push(c);regCustom(c)}});saveCustom();if(o.gps&&typeof o.gps==="object"){Object.keys(o.gps).forEach(k=>{const v=o.gps[k];if(DEF0[k]&&Array.isArray(v)&&v.length===2&&v.every(Number.isFinite)){GO[k]=v;DEF[k]=v}});saveGO();fitC=undefined}if(o.roads&&o.roads.nodes&&Array.isArray(o.roads.edges)){RD={nodes:o.roads.nodes,edges:o.roads.edges,nid:o.roads.nid||1000};saveRD()}Object.keys(pp).forEach(k=>{if(DEF[k]&&Array.isArray(pp[k])&&pp[k].length===2&&pp[k].every(Number.isFinite))n[k]=pp[k]});pins=n;savePins();renderPins();refreshReg();updMe();toast(Object.keys(n).length+" 点を読み込みました")}catch(e){toast("読み込めませんでした。書き出した文字列をそのまま貼り付けてください。")}};
-let ck=0;$("#clr").onclick=e=>{if(!ck){ck=1;e.target.textContent="もう一度押すと全部消えます";setTimeout(()=>{ck=0;e.target.textContent="すべて消す"},4000);return}ck=0;pins={};savePins();renderPins();refreshReg();updMe();e.target.textContent="すべて消す";toast("位置合わせをすべて消しました")};
+$("#exp").onclick=()=>{$("#io").value=JSON.stringify({pins,custom,roads:RD,gps:GO,auto})};
+$("#imp").onclick=()=>{try{const o=JSON.parse($("#io").value),pp=o.pins||o,n={};(o.custom||[]).forEach(c=>{if(c&&c.id&&Array.isArray(c.g)&&!custom.find(k=>k.id===c.id)){custom.push(c);regCustom(c)}});saveCustom();auto=(o.auto&&typeof o.auto==="object")?o.auto:{};saveAuto();if(o.gps&&typeof o.gps==="object"){Object.keys(o.gps).forEach(k=>{const v=o.gps[k];if(DEF0[k]&&Array.isArray(v)&&v.length===2&&v.every(Number.isFinite)){GO[k]=v;DEF[k]=v}});saveGO();fitC=undefined}if(o.roads&&o.roads.nodes&&Array.isArray(o.roads.edges)){RD={nodes:o.roads.nodes,edges:o.roads.edges,nid:o.roads.nid||1000};saveRD()}Object.keys(pp).forEach(k=>{if(DEF[k]&&Array.isArray(pp[k])&&pp[k].length===2&&pp[k].every(Number.isFinite))n[k]=pp[k]});pins=n;savePins();renderPins();refreshReg();updMe();toast(Object.keys(n).length+" 点を読み込みました")}catch(e){toast("読み込めませんでした。書き出した文字列をそのまま貼り付けてください。")}};
+let ck=0;$("#clr").onclick=e=>{if(!ck){ck=1;e.target.textContent="もう一度押すと全部消えます";setTimeout(()=>{ck=0;e.target.textContent="すべて消す"},4000);return}ck=0;pins={};auto={};saveAuto();savePins();renderPins();refreshReg();updMe();e.target.textContent="すべて消す";toast("位置合わせをすべて消しました")};
 /* roads & routing */
 const nz=t=>String(t).replace(/[\s　]/g,"");
 function saveRD(){try{localStorage.setItem(LR,JSON.stringify(RD))}catch(e){}}
@@ -384,7 +385,7 @@ let rtT=0;function routeTick(){if(!dest)return;const n=Date.now();if(n-rtT<1000)
 function fitTo(pts){const v=rect(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
  const s=Math.min(fitS*12,Math.max(fitS*.8,Math.min((v.width-80)/Math.max(x1-x0,1),(v.height-140)/Math.max(y1-y0,1),fitS*4)));
  V.s=s;V.x=v.width/2-(x0+x1)/2*s;V.y=(v.height-60)/2-(y0+y1)/2*s;apply()}
-function barRender(){const bar=$("#bar");if(mode!=="view"||(!cand&&!dest)){bar.hidden=true;return}bar.hidden=false;
+function barRender(){const bar=$("#bar");renderPins();if(mode!=="view"||(!cand&&!dest)){bar.hidden=true;return}bar.hidden=false;
  if(cand){$("#barT").innerHTML="<b>"+esc(lab(cand))+"</b>";$("#barGo").hidden=false}
  else{$("#barT").innerHTML="行き先: <b>"+esc(dest.name)+"</b><br>"+esc(routeMsg);$("#barGo").hidden=true}}
 $("#barGo").onclick=()=>{dest=cand;cand=null;computeRoute(true)};
@@ -415,10 +416,14 @@ function setTest(on){testMode=on;
  $("#tp").hidden=!on;$("#tm").setAttribute("aria-pressed",on);$("#tm").textContent=on?"テストモードを終わる":"テストモードを始める";updMe();computeRoute(false)}
 $("#tm").onclick=()=>setTest(!testMode);$("#tX").onclick=()=>setTest(false);
 $("#tL").onclick=()=>{fakeHead=(fakeHead+345)%360;updMe()};$("#tR").onclick=()=>{fakeHead=(fakeHead+15)%360;updMe()};
+$("#autoBtn").onclick=()=>{const f=getFit();if(!f||f.pts.length<4){toast("先に、離れた場所の建物を4棟以上登録してください",4000);return}
+ let n=0;B.forEach(b=>{if(pins[b.id]||!DEF[b.id])return;const r=toPx(DEF[b.id]);if(!r)return;const x=Math.round(r.x),y=Math.round(r.y);if(x<0||y<0||x>img.w||y>img.h)return;pins[b.id]=[x,y];auto[b.id]=1;n++});
+ saveAuto();savePins();renderPins();refreshReg();updMe();toast(n+"棟を仮に置きました。ずれている点は、建物を選んでタップし直してください。",6000)};
+$("#autoClr").onclick=()=>{Object.keys(auto).forEach(k=>delete pins[k]);auto={};saveAuto();savePins();renderPins();refreshReg();updMe();toast("仮の点を消しました")};
 function menuInfo(){const f=getFit(),t=$("#tilt");
  if(!f)t.textContent="地図の傾き: 3点以上の位置合わせが必要です。";
  else{const tl=Math.atan2(f.A[1],-f.D[1])*180/Math.PI,sc=Math.sqrt(Math.abs(f.A[0]*f.D[1]-f.A[1]*f.D[0]));
-  t.textContent="位置合わせから計算した地図の傾き: 真北は地図の真上から"+(tl>=0?"時計回りに ":"反時計回りに ")+Math.abs(tl).toFixed(1)+"°。縮尺は1mあたり約"+sc.toFixed(1)+"px(地図の中央付近)。"+(f.kind==="affine"?"遠近を考えない変換":"遠近を補正する変換")+"を使っています。"}
+  t.textContent="位置合わせから計算した地図の傾き: 真北は地図の真上から"+(tl>=0?"時計回りに ":"反時計回りに ")+Math.abs(tl).toFixed(1)+"°。縮尺は1mあたり約"+sc.toFixed(1)+"pxです。"}
  $("#dec").setAttribute("aria-pressed",dec);$("#ho").value=hOff;$("#hoV").textContent=hOff}
 $("#dec").onclick=e=>{dec=!dec;try{localStorage.setItem("mm-dec",dec?"1":"0")}catch(x){}e.target.setAttribute("aria-pressed",dec);sched()};
 $("#ho").oninput=e=>{hOff=+e.target.value;$("#hoV").textContent=hOff;try{localStorage.setItem("mm-ho",hOff)}catch(x){}sched()};
